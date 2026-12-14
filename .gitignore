@@ -1,0 +1,37 @@
+# ==========================================
+# Security & Secrets (NEVER COMMIT TO GIT!)
+# ==========================================
+admin_keys/
+*.pem
+*.key
+*.lic
+issued_history.json
+
+# ==========================================
+# PyInstaller & Release Build Artifacts
+# ==========================================
+build/
+dist/
+release/
+*.exe
+*.zip
+
+# ==========================================
+# Python Cache & Virtual Environments
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# ==========================================
+# Logs, Reports, Runtime State & Office Temp Files
+# ==========================================
+*.log
+*.xlsx
+.runtime_state/
+~$*
+.DS_Store
+Thumbs.db
