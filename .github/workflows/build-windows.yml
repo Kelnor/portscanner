@@ -1,0 +1,133 @@
+name: Build Windows Release
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      build_admin_tool:
+        description: "본사 관리자 도구(LicenseManager.exe)도 함께 빌드 (Public 저장소 주의)"
+        type: boolean
+        required: false
+        default: false
+      create_portable_zip:
+        description: "무설치 포터블 ZIP 패키지(CyberPortScanner_Portable.zip) 함께 생성"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Executables
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements.txt"
+
+      - name: Install dependencies & PyInstaller
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          python -c "import tkinter, openpyxl, cryptography; print('All dependencies verified OK')"
+
+      - name: Build CyberPortScanner (onedir)
+        shell: pwsh
+        run: |
+          pyinstaller --clean --noupx --noconfirm CyberPortScanner.spec
+
+      - name: Package payload.zip and build CyberPortScanner_Setup.exe
+        shell: pwsh
+        run: |
+          @'
+          import os
+          import zipfile
+
+          os.makedirs("build", exist_ok=True)
+          src = os.path.join("dist", "CyberPortScanner")
+          out_zip = os.path.join("build", "payload.zip")
+          with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+              for root, _, files in os.walk(src):
+                  for name in files:
+                      full_path = os.path.join(root, name)
+                      zf.write(full_path, os.path.relpath(full_path, src))
+          print(f"Created {out_zip} ({os.path.getsize(out_zip):,} bytes)")
+          '@ | python -
+
+          pyinstaller --clean --noupx --noconfirm CyberPortScanner_Setup.spec
+
+      - name: Organize Client Release artifacts
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release/Client_Release" | Out-Null
+          Copy-Item "dist/CyberPortScanner_Setup.exe" "release/Client_Release/CyberPortScanner_Setup.exe" -Force
+          Copy-Item "README.md" "release/Client_Release/README.md" -Force
+
+      - name: Package Portable ZIP
+        if: github.event_name != 'workflow_dispatch' || inputs.create_portable_zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "release/Client_Portable" | Out-Null
+          Copy-Item "build/payload.zip" "release/Client_Portable/CyberPortScanner_Portable.zip" -Force
+
+      - name: Build HQ Admin Tool (LicenseManager.exe - Optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_admin_tool == true
+        shell: pwsh
+        run: |
+          pyinstaller --clean --noupx --noconfirm LicenseManager.spec
+          New-Item -ItemType Directory -Force -Path "release/HQ_Admin_Only" | Out-Null
+          Copy-Item "dist/LicenseManager.exe" "release/HQ_Admin_Only/LicenseManager.exe" -Force
+
+      - name: Upload Client Setup Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberPortScanner-Windows-Setup
+          path: release/Client_Release/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload Client Portable Artifact
+        if: github.event_name != 'workflow_dispatch' || inputs.create_portable_zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: CyberPortScanner-Windows-Portable
+          path: release/Client_Portable/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload HQ Admin Tool Artifact (Optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.build_admin_tool == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: HQ-LicenseManager-AdminOnly
+          path: release/HQ_Admin_Only/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Create GitHub Release on Tag Push
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release create $tag `
+            "release/Client_Release/CyberPortScanner_Setup.exe" `
+            "release/Client_Portable/CyberPortScanner_Portable.zip" `
+            --title "CyberPort Scanner $tag" `
+            --generate-notes
