@@ -49,7 +49,7 @@ jobs:
       - name: Build CyberPortScanner (onedir)
         shell: pwsh
         run: |
-          pyinstaller --clean --noupx --noconfirm CyberPortScanner.spec
+          pyinstaller --clean --noconfirm CyberPortScanner.spec
 
       - name: Package payload.zip and build CyberPortScanner_Setup.exe
         shell: pwsh
@@ -69,7 +69,7 @@ jobs:
           print(f"Created {out_zip} ({os.path.getsize(out_zip):,} bytes)")
           '@ | python -
 
-          pyinstaller --clean --noupx --noconfirm CyberPortScanner_Setup.spec
+          pyinstaller --clean --noconfirm CyberPortScanner_Setup.spec
 
       - name: Organize Client Release artifacts
         shell: pwsh
@@ -89,7 +89,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.build_admin_tool == true
         shell: pwsh
         run: |
-          pyinstaller --clean --noupx --noconfirm LicenseManager.spec
+          pyinstaller --clean --noconfirm LicenseManager.spec
           New-Item -ItemType Directory -Force -Path "release/HQ_Admin_Only" | Out-Null
           Copy-Item "dist/LicenseManager.exe" "release/HQ_Admin_Only/LicenseManager.exe" -Force
 
