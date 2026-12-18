@@ -2,7 +2,7 @@
 [Setup]
 AppName=CyberPort Scanner Enterprise
 AppVersion=2.0.0
-AppPublisher=CyberPort Security Team
+AppPublisher=Secureone
 DefaultDirName={localappdata}\CyberPortScanner
 DefaultGroupName=CyberPort Scanner Enterprise
 OutputDir=release\Client_Installer

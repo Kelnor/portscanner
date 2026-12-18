@@ -14,7 +14,7 @@ else:
 
 APP_NAME = "CyberPort Scanner Enterprise"
 APP_VERSION = "2.0.0"
-APP_PUBLISHER = "CyberPort Security Team"
+APP_PUBLISHER = "Secureone"
 APP_EXE_NAME = "CyberPortScanner.exe"
 UNINSTALL_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\CyberPortScannerEnterprise"
 

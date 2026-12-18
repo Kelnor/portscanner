@@ -83,7 +83,7 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
     ws_summary.row_dimensions[6].height = 24
 
     # Section 1: Subnet Summary Table
-    ws_summary["B8"] = "📌 1. 점검 대역별 현황 요약"
+    ws_summary["B8"] = "1. 점검 대역별 현황 요약"
     ws_summary["B8"].font = Font(name="맑은 고딕", size=12, bold=True, color=navy_dark)
 
     sub_headers = ["No", "점검 대역 (CIDR)", "할당 IP 수", "활성 호스트", "오픈 포트 수", "상태", "상세 시트 이동"]
@@ -116,7 +116,7 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
         status_cell.alignment = Alignment(horizontal="center")
 
         # Hyperlink to the target sheet
-        link_cell = ws_summary.cell(row=current_row, column=8, value="[상세 결과 보기 🔗]")
+        link_cell = ws_summary.cell(row=current_row, column=8, value="[상세 결과 보기]")
         link_cell.hyperlink = f"#'{clean_sheet_name}'!A1"
         link_cell.font = Font(name="맑은 고딕", color=accent_blue, underline="single", bold=True)
         link_cell.alignment = Alignment(horizontal="center")
@@ -137,15 +137,15 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
         for item in items:
             p = item["port"]
             srv = item.get("service", "") or "미확인(배너없음)"
-            key = f"{p} ({srv})"
+            key = (p, srv)
             port_freq[key] = port_freq.get(key, 0) + 1
 
     top_ports_row = current_row + 2
-    ws_summary.cell(row=top_ports_row, column=2, value="📊 2. 주요 발견 오픈 포트 TOP 통계").font = Font(
+    ws_summary.cell(row=top_ports_row, column=2, value="2. 주요 발견 오픈 포트 TOP 통계").font = Font(
         name="맑은 고딕", size=12, bold=True, color=navy_dark
     )
 
-    port_headers = ["순위", "포트 및 서비스", "발견 횟수", "점유율 (%)"]
+    port_headers = ["순위", "포트", "서비스", "발견 횟수", "점유율 (%)"]
     p_header_row = top_ports_row + 1
     for col_idx, h_text in enumerate(port_headers, start=2):
         c = ws_summary.cell(row=p_header_row, column=col_idx, value=h_text)
@@ -156,17 +156,18 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
     ws_summary.row_dimensions[p_header_row].height = 24
 
     p_data_row = p_header_row + 1
-    sorted_ports = sorted(port_freq.items(), key=lambda x: x[1], reverse=True)[:10]
+    sorted_ports = sorted(port_freq.items(), key=lambda x: (-x[1], x[0][0], x[0][1]))[:10]
 
     if sorted_ports and open_ports_count > 0:
-        for r_idx, (p_label, count) in enumerate(sorted_ports, start=1):
+        for r_idx, ((port_num, srv_name), count) in enumerate(sorted_ports, start=1):
             ratio = round((count / open_ports_count) * 100, 1)
             ws_summary.cell(row=p_data_row, column=2, value=r_idx).alignment = Alignment(horizontal="center")
-            ws_summary.cell(row=p_data_row, column=3, value=p_label).alignment = Alignment(horizontal="left")
-            ws_summary.cell(row=p_data_row, column=4, value=count).alignment = Alignment(horizontal="right")
-            ws_summary.cell(row=p_data_row, column=5, value=f"{ratio}%").alignment = Alignment(horizontal="right")
+            ws_summary.cell(row=p_data_row, column=3, value=port_num).alignment = Alignment(horizontal="center")
+            ws_summary.cell(row=p_data_row, column=4, value=srv_name).alignment = Alignment(horizontal="left")
+            ws_summary.cell(row=p_data_row, column=5, value=count).alignment = Alignment(horizontal="right")
+            ws_summary.cell(row=p_data_row, column=6, value=f"{ratio}%").alignment = Alignment(horizontal="right")
 
-            for col_idx in range(2, 6):
+            for col_idx in range(2, 7):
                 cell = ws_summary.cell(row=p_data_row, column=col_idx)
                 cell.border = thin_border
                 if r_idx % 2 == 0:
@@ -175,12 +176,12 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
             ws_summary.row_dimensions[p_data_row].height = 20
             p_data_row += 1
     else:
-        ws_summary.merge_cells(f"B{p_data_row}:E{p_data_row}")
+        ws_summary.merge_cells(f"B{p_data_row}:F{p_data_row}")
         empty_cell = ws_summary[f"B{p_data_row}"]
         empty_cell.value = "발견된 오픈 포트가 없습니다."
         empty_cell.alignment = Alignment(horizontal="center")
         empty_cell.font = Font(name="맑은 고딕", color="7F8C8D")
-        for col_idx in range(2, 6):
+        for col_idx in range(2, 7):
             ws_summary.cell(row=p_data_row, column=col_idx).border = thin_border
         p_data_row += 1
 
@@ -203,7 +204,7 @@ def generate_excel_report(scanner_data: Dict[str, Any]) -> BytesIO:
         # Back to Summary button / Title
         ws.merge_cells("A1:C1")
         back_cell = ws["A1"]
-        back_cell.value = "⬅ [요약_보고서로 돌아가기]"
+        back_cell.value = "[요약_보고서로 돌아가기]"
         back_cell.hyperlink = "#'요약_보고서'!B2"
         back_cell.font = Font(name="맑은 고딕", color=accent_blue, bold=True, underline="single")
         back_cell.alignment = Alignment(horizontal="left", vertical="center")
